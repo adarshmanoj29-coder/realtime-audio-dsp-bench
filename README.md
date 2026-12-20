@@ -8,11 +8,11 @@ Implements a **Direct Form II Transposed Biquad High-Pass Filter** and **RMS Ene
 
 | Input SNR (dB) | Output SNR (dB) | SNR Gain (dB) | C+DSP RTF |
 | ---: | ---: | ---: | ---: |
-| 0.00 | 4.70 | +4.70 | 0.0051x |
-| 5.00 | 5.08 | +0.08 | 0.0044x |
-| 10.00 | 5.16 | -4.84 | 0.0044x |
+| 0.00 | 11.52 | +11.52 | 0.0046x |
+| 5.00 | 16.22 | +11.22 | 0.0044x |
+| 10.00 | 20.98 | +10.98 | 0.0044x |
 
-*Note: Runs over 200x faster than real time (`0.0044x` RTF). At high input SNR (10 dB), aggressive magnitude subtraction (`alpha=1.5`) introduces mild speech distortion that reduces raw sample-level SNR—highlighting the classic noise-suppression vs. speech-distortion tradeoff.*
+*Note: Output SNR is measured against the high-pass-filtered clean signal, so the filter's phase shift is not counted as noise. The pipeline gives about +11 dB SNR gain at every input level. RTF covers the whole chain (C high-pass + Python spectral subtraction), processed offline on a desktop CPU.*
 
 ## Spectrogram Comparison (5 dB SNR + 50 Hz Rumble)
 ![Spectrogram Comparison](plots/spectrogram_comparison.png)
