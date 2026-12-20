@@ -1,4 +1,4 @@
-﻿import numpy as np
+import numpy as np
 from scipy.signal import stft, istft
 
 def biquad_highpass_py(signal: np.ndarray, sample_rate: float, cutoff_hz: float = 80.0, q: float = 0.7071) -> np.ndarray:

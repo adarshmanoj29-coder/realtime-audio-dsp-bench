@@ -1,4 +1,4 @@
-﻿#ifndef BIQUAD_H
+#ifndef BIQUAD_H
 #define BIQUAD_H
 
 #include <stddef.h>

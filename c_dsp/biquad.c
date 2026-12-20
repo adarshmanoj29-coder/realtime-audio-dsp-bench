@@ -1,4 +1,4 @@
-﻿#include "biquad.h"
+#include "biquad.h"
 #include <math.h>
 
 #ifndef M_PI

@@ -1,4 +1,4 @@
-﻿import numpy as np
+import numpy as np
 import pytest
 from src.c_wrapper import CBiquadDSP
 from src.dsp_baseline import biquad_highpass_py, spectral_subtraction
