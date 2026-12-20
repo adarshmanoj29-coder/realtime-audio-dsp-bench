@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 *.dll
 *.so
+speech_data/
+aec_data/
