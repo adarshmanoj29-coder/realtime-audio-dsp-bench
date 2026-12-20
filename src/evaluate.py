@@ -1,4 +1,4 @@
-﻿import time
+import time
 from pathlib import Path
 import numpy as np
 import soundfile as sf
@@ -63,7 +63,9 @@ def main():
 
         rtf = elapsed / duration
         snr_in = compute_snr(clean, noisy)
-        snr_out = compute_snr(clean, enhanced)
+        c_dsp.reset()
+        clean_ref = c_dsp.process(clean)  # same HPF phase shift as the processed path
+        snr_out = compute_snr(clean_ref, enhanced)
         print(f"{snr_in:9.2f}  | {snr_out:9.2f}  | {snr_out - snr_in:+8.2f}  | {rtf:9.4f}x")
 
         if snr_db == 5.0:
