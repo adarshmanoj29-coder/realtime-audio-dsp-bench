@@ -1,4 +1,5 @@
-﻿import ctypes
+import ctypes
+import sys
 from pathlib import Path
 import numpy as np
 
@@ -16,7 +17,7 @@ class BiquadFilterStruct(ctypes.Structure):
 class CBiquadDSP:
     def __init__(self, dll_path: str | Path | None = None):
         if dll_path is None:
-            dll_path = Path(__file__).resolve().parent.parent / "c_dsp" / "libdsp.dll"
+            dll_path = Path(__file__).resolve().parent.parent / "c_dsp" / ("libdsp.dll" if sys.platform == "win32" else "libdsp.so")
         self.lib = ctypes.CDLL(str(dll_path))
 
         self.lib.biquad_init_highpass.argtypes = [
