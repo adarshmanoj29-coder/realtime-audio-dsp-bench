@@ -12,6 +12,8 @@ Metrics
   ERLE after change    echo removed from 1 s after the echo-path change to the end
   near SNR in DT (dB)  near-end speech vs everything else in the output during double-talk
                        (the mic input itself is about -5 dB here)
+  STOI in DT           speech intelligibility of the near-end talker in the output during
+                       double-talk (0 to 1, higher is better), using the clean near-end as reference
   time (s)             processing time for the 12 s file on this computer
 Outputs: aec_results/compare_<room>.png, aec_results/out_<room>_<variant>.wav, summary json.
 """
@@ -24,6 +26,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import soundfile as sf
+from pystoi import stoi
 
 from fdaf import run_pbfdaf
 from nlms import geigel_dtd, nlms_aec
@@ -70,6 +73,13 @@ def main():
         dt_a, dt_b = (int(t * fs) for t in info["double_talk_s"])
         change = int(info["path_change_s"] * fs)
 
+        rows.append({
+            "room": room_dir.name, "rt60": info["rt60_target_s"], "variant": "mic (no AEC)",
+            "erle_db": 0.0, "erle_after_change_db": 0.0,
+            "near_snr_dt_db": db_ratio(near[dt_a:dt_b], mic[dt_a:dt_b] - near[dt_a:dt_b]),
+            "stoi_dt": stoi(near[dt_a:dt_b], mic[dt_a:dt_b], fs),
+            "time_s": 0.0,
+        })
         t = np.arange(len(mic)) / fs
         fig, ax = plt.subplots(figsize=(11, 4.5))
         for name, run in variants(far, mic).items():
@@ -83,6 +93,7 @@ def main():
                 "erle_db": db_ratio(ec[2 * fs:dt_a], ec[2 * fs:dt_a] - y[2 * fs:dt_a]),
                 "erle_after_change_db": db_ratio(ec[change + fs:], ec[change + fs:] - y[change + fs:]),
                 "near_snr_dt_db": db_ratio(nr[dt_a:dt_b], e[dt_a:dt_b] - nr[dt_a:dt_b]),
+                "stoi_dt": stoi(nr[dt_a:dt_b], e[dt_a:dt_b], fs),
                 "time_s": elapsed,
             })
             ax.plot(t[:n], erle_curve(ec, y, fs), lw=0.8, label=name)
@@ -100,11 +111,11 @@ def main():
         fig.savefig(OUT / f"compare_{room_dir.name}.png", dpi=120)
         plt.close(fig)
 
-    print(f"{'room':8s} {'variant':18s} {'ERLE':>6s} {'after':>7s} {'near SNR':>9s} {'time':>6s}")
-    print(f"{'':8s} {'':18s} {'(dB)':>6s} {'change':>7s} {'in DT':>9s} {'(s)':>6s}")
+    print(f"{'room':8s} {'variant':18s} {'ERLE':>6s} {'after':>7s} {'near SNR':>9s} {'STOI':>6s} {'time':>6s}")
+    print(f"{'':8s} {'':18s} {'(dB)':>6s} {'change':>7s} {'in DT':>9s} {'in DT':>6s} {'(s)':>6s}")
     for r in rows:
         print(f"{r['room']:8s} {r['variant']:18s} {r['erle_db']:6.1f} {r['erle_after_change_db']:7.1f} "
-              f"{r['near_snr_dt_db']:9.1f} {r['time_s']:6.2f}")
+              f"{r['near_snr_dt_db']:9.1f} {r['stoi_dt']:6.2f} {r['time_s']:6.2f}")
     (OUT / "aec_summary.json").write_text(json.dumps(rows, indent=2))
     print(f"\nPlots and output audio saved in {OUT}/")
 
