@@ -39,6 +39,7 @@ TALKER_POS = [3.2, 2.6, 1.5]          # near-end person in the room
 DOUBLE_TALK = (5.0, 8.0)   # seconds where near-end person also speaks
 PATH_CHANGE_S = 9.0        # loudspeaker moves at this time
 NOISE_SNR_DB = 30.0        # background noise relative to the mic signal
+ERL_DB = 6.0               # echo return loss: echo is 6 dB quieter than the far-end reference
 SER_DB = -5.0              # near-end speech to echo ratio during double-talk (echo 5 dB louder)
 
 
@@ -106,6 +107,10 @@ def main(seed: int = 0):
         echo = convolve(far, rir_a, n)
         echo[c:] = convolve(far, rir_b, n)[c:]
 
+        # set the reference level so the echo path has ERL_DB of loss (needed by the Geigel detector)
+        erl_now = 10 * np.log10(np.mean(far**2) / np.mean(echo**2))
+        far_ref = far * 10 ** ((ERL_DB - erl_now) / 20)
+
         near = convolve(near_dry, rir_talker, n)
         # set near-end level so near/echo power during double-talk equals SER_DB
         ser_now = np.mean(near[a:b] ** 2) / np.mean(echo[a:b] ** 2)
@@ -115,12 +120,12 @@ def main(seed: int = 0):
         noise *= np.sqrt(np.mean(clean_mic**2) / (10 ** (NOISE_SNR_DB / 10)) / np.mean(noise**2))
         mic = clean_mic + noise
 
-        peak = max(np.max(np.abs(mic)), np.max(np.abs(far)))
+        peak = max(np.max(np.abs(mic)), np.max(np.abs(far_ref)))
         scale = 0.9 / peak  # same scale for all files keeps them consistent
 
         out = OUT_DIR / name
         out.mkdir(parents=True, exist_ok=True)
-        for fname, sig in [("far", far), ("mic", mic), ("echo", echo), ("near", near)]:
+        for fname, sig in [("far", far_ref), ("mic", mic), ("echo", echo), ("near", near)]:
             sf.write(out / f"{fname}.wav", sig * scale, FS)
 
         info = {
@@ -128,7 +133,7 @@ def main(seed: int = 0):
             "fs": FS, "duration_s": DURATION_S,
             "far_speaker": far_spk, "near_speaker": near_spk,
             "double_talk_s": DOUBLE_TALK, "path_change_s": PATH_CHANGE_S,
-            "noise_snr_db": NOISE_SNR_DB,
+            "noise_snr_db": NOISE_SNR_DB, "erl_db": ERL_DB,
             "ser_db": round(10 * np.log10(np.mean(near[a:b]**2) / np.mean(echo[a:b]**2)), 1),
         }
         (out / "info.json").write_text(json.dumps(info, indent=2))
